@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CloudStart Notes</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .info { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+    form, .note { background: var(--card); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    input, textarea { width:100%; padding:10px; margin-bottom:8px; border-radius:6px; border:1px solid #334155; background:#0b1220; color:var(--text); font: inherit; }
+    button { background: var(--accent); color:#0f172a; border:0; padding:10px 16px; border-radius:6px; font-weight:600; cursor:pointer; }
+    .note h3 { margin:0 0 6px; }
+    .note p { margin:0 0 10px; white-space: pre-wrap; color: var(--muted); }
+    .note small { color: var(--muted); }
+    .note button { background: transparent; color: #f87171; padding: 0; float: right; }
+    .error { color: #f87171; min-height: 1em; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>☁️ CloudStart Notes</h1>
+  <div class="info" id="info">Loading server info…</div>
+
+  <form id="form">
+    <input id="title" placeholder="Title" maxlength="200" required />
+    <textarea id="content" placeholder="Write something…" rows="3" maxlength="4000"></textarea>
+    <button type="submit">Add note</button>
+    <div class="error" id="error"></div>
+  </form>
+
+  <section id="notes"></section>
+</main>
+
+<script>
+  const notesEl = document.getElementById('notes');
+  const errorEl = document.getElementById('error');
+
+  // Escape text before putting it into HTML, so a note can't inject markup.
+  const esc = s => (s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  async function loadInfo() {
+    const r = await fetch('/api/info');
+    const i = await r.json();
+    document.getElementById('info').textContent =
+      `Environment: ${i.environment} · Region: ${i.region} · Server: ${i.machine} · Version: ${i.version}`;
+  }
+
+  async function loadNotes() {
+    const r = await fetch('/api/notes');
+    const notes = await r.json();
+    notesEl.innerHTML = notes.length === 0
+      ? '<p class="info">No notes yet. Add your first one above.</p>'
+      : notes.map(n => `
+        <div class="note">
+          <button onclick="removeNote(${n.id})">Delete</button>
+          <h3>${esc(n.title)}</h3>
+          <p>${esc(n.content)}</p>
+          <small>${new Date(n.createdAtUtc).toLocaleString()}</small>
+        </div>`).join('');
+  }
+
+  async function removeNote(id) {
+    await fetch(`/api/notes/${id}`, { method: 'DELETE' });
+    loadNotes();
+  }
+
+  document.getElementById('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    errorEl.textContent = '';
+    const body = {
+      title: document.getElementById('title').value,
+      content: document.getElementById('content').value
+    };
+    const r = await fetch('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      const problem = await r.json();
+      errorEl.textContent = Object.values(problem.errors ?? {}).flat().join(' ') || 'Something went wrong.';
+      return;
+    }
+    e.target.reset();
+    loadNotes();
+  });
+
+  loadInfo();
+  loadNotes();
+</script>
+</body>
+</html>
