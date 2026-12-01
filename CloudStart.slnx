@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CloudStart.Notes.Api/CloudStart.Notes.Api.csproj" />
+  </Folder>
+</Solution>

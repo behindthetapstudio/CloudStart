@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+*.user
+.vs/
+.vscode/
+*.db
+*.db-shm
+*.db-wal
+app.zip
