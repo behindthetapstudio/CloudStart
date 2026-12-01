@@ -1,0 +1,77 @@
+name: Build and deploy CloudStart
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job request an OIDC token for Azure login (no stored password)
+  contents: read
+
+env:
+  RESOURCE_GROUP: rg-cloudstart-dev
+  LOCATION: centralindia
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish
+        run: dotnet publish src/CloudStart.Notes.Api -c Release -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: publish
+
+  deploy:
+    needs: build
+    # Skipped until the Azure IDs are added as repository variables (Episode 6), so early pushes stay green.
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    # No "environment:" here on purpose: it would change the OIDC subject to
+    # repo:<owner>/<repo>:environment:<name> and the federated credential (ref:refs/heads/main) would not match.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: publish
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure (Bicep)
+        id: infra
+        run: |
+          WEBAPP=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters infra/main.bicepparam \
+            --parameters appVersion="run-${{ github.run_number }}" \
+            --query properties.outputs.webAppName.value -o tsv)
+          echo "webapp=$WEBAPP" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy app
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.infra.outputs.webapp }}
+          package: publish
+
+      - name: Smoke test
+        run: |
+          sleep 20
+          curl --fail --retry 5 --retry-delay 10 "https://${{ steps.infra.outputs.webapp }}.azurewebsites.net/health"
