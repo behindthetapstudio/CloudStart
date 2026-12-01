@@ -12,7 +12,7 @@ A tiny .NET 10 Notes API that goes from your laptop to Azure in 6 episodes, on t
 | 5 | Azure CLI, Cloud Shell, Azure Policy | `ep05` | [docs/episodes/ep05](docs/episodes/ep05-cli-cloud-shell-policy.md) |
 | 6 | Bicep, Application Insights, managed identity, GitHub Actions with OIDC | `ep06` | [docs/episodes/ep06](docs/episodes/ep06-bicep-github-actions.md) |
 
-Stuck? Every episode has a checkpoint branch: `git checkout epNN` gives you the code exactly as it was at the end of that episode.
+Stuck? Every episode has a checkpoint tag (see Releases): `git checkout epNN` gives you the code exactly as it was at the end of that episode.
 
 ## Azure services covered
 Portal · Cloud Shell · Azure CLI · Subscriptions, management groups & tags · Resource Manager & Bicep · Microsoft Entra ID · RBAC · Cost Management & Budgets · Azure Policy · Azure Advisor · App Service (F1) · Azure Monitor · Log Analytics · Application Insights · Managed Identity
