@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:5080
+
+### Server info
+GET {{baseUrl}}/api/info
+
+### List notes
+GET {{baseUrl}}/api/notes
+
+### Create a note
+POST {{baseUrl}}/api/notes
+Content-Type: application/json
+
+{
+  "title": "My first cloud note",
+  "content": "Written locally, soon running on Azure."
+}
+
+### Create an invalid note (empty title -> 400)
+POST {{baseUrl}}/api/notes
+Content-Type: application/json
+
+{
+  "title": ""
+}
+
+### Update a note
+PUT {{baseUrl}}/api/notes/1
+Content-Type: application/json
+
+{
+  "title": "Updated title",
+  "content": "Updated content"
+}
+
+### Delete a note
+DELETE {{baseUrl}}/api/notes/1
+
+### Health check
+GET {{baseUrl}}/health
